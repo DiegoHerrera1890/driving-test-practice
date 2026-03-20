@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driving Test Practice</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #f59e0b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-light: #64748b;
+    --border: #e2e8f0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  header { background: var(--primary); color: white; padding: 16px 0; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  header .container { display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.3rem; font-weight: 700; }
+  header h1 span { opacity: .7; font-weight: 400; font-size: .9rem; }
+  .nav-btn { background: rgba(255,255,255,.2); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: .9rem; transition: background .2s; }
+  .nav-btn:hover { background: rgba(255,255,255,.35); }
+  .card { background: var(--card); border-radius: 12px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border: 1px solid var(--border); }
+  .test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .test-card { cursor: pointer; transition: transform .15s, box-shadow .15s; position: relative; overflow: hidden; }
+  .test-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .test-card h3 { font-size: 1.2rem; color: var(--primary); margin-bottom: 8px; }
+  .test-card p { color: var(--text-light); font-size: .9rem; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; margin-top: 10px; }
+  .badge-pass { background: #dcfce7; color: var(--success); }
+  .badge-fail { background: #fee2e2; color: var(--danger); }
+  .badge-new { background: #e0e7ff; color: var(--primary); }
+  .best-score { font-size: 1.6rem; font-weight: 700; margin: 8px 0; }
+  .best-score.pass { color: var(--success); }
+  .best-score.fail { color: var(--danger); }
+  .best-score.none { color: var(--text-light); }
+  .attempts { font-size: .8rem; color: var(--text-light); }
+  .progress-section h2 { font-size: 1.1rem; margin-bottom: 16px; color: var(--text); }
+  .progress-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .progress-table th { background: #f8fafc; padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border); color: var(--text-light); font-weight: 600; }
+  .progress-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .progress-table tr:hover { background: #f8fafc; }
+  .score-pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-weight: 600; font-size: .8rem; }
+  .score-pill.pass { background: #dcfce7; color: var(--success); }
+  .score-pill.fail { background: #fee2e2; color: var(--danger); }
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+  .mini-bar { width: 14px; border-radius: 3px 3px 0 0; min-height: 4px; transition: height .3s; }
+  .mini-bar.pass { background: var(--success); }
+  .mini-bar.fail { background: var(--danger); }
+  .test-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .test-header h2 { font-size: 1.2rem; }
+  .test-progress { display: flex; align-items: center; gap: 12px; }
+  .progress-bar-wrap { width: 200px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width .3s; }
+  .progress-text { font-size: .85rem; color: var(--text-light); }
+  .question-card { border-left: 4px solid var(--primary); transition: border-color .2s; }
+  .question-card.answered { border-left-color: var(--success); }
+  .question-card.answered-false { border-left-color: var(--warning); }
+  .q-number { font-weight: 700; color: var(--primary); margin-bottom: 8px; font-size: .85rem; }
+  .q-text { font-size: 1rem; line-height: 1.6; margin-bottom: 14px; }
+  .q-image { max-width: 220px; max-height: 160px; margin: 8px 0 12px; border: 1px solid var(--border); border-radius: 8px; background: white; padding: 4px; }
+  .answer-btns { display: flex; gap: 10px; }
+  .answer-btn { flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 8px; background: white; cursor: pointer; font-size: .95rem; font-weight: 600; transition: all .15s; }
+  .answer-btn:hover { border-color: var(--primary); background: #eff6ff; }
+  .answer-btn.selected-true { border-color: var(--success); background: #dcfce7; color: var(--success); }
+  .answer-btn.selected-false { border-color: var(--danger); background: #fee2e2; color: var(--danger); }
+  .submit-area { text-align: center; margin: 32px 0; }
+  .submit-btn { background: var(--primary); color: white; border: none; padding: 14px 48px; border-radius: 10px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .submit-btn:hover { background: var(--primary-dark); }
+  .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .result-banner { text-align: center; padding: 32px; border-radius: 16px; margin-bottom: 24px; }
+  .result-banner.pass { background: linear-gradient(135deg, #dcfce7, #bbf7d0); border: 2px solid #86efac; }
+  .result-banner.fail { background: linear-gradient(135deg, #fee2e2, #fecaca); border: 2px solid #fca5a5; }
+  .result-score { font-size: 3rem; font-weight: 800; }
+  .result-banner.pass .result-score { color: var(--success); }
+  .result-banner.fail .result-score { color: var(--danger); }
+  .result-label { font-size: 1.2rem; font-weight: 600; margin-top: 4px; }
+  .result-banner.pass .result-label { color: #15803d; }
+  .result-banner.fail .result-label { color: #b91c1c; }
+  .result-stats { display: flex; justify-content: center; gap: 32px; margin-top: 16px; font-size: .95rem; color: var(--text-light); }
+  .result-stats strong { font-size: 1.1rem; }
+  .result-actions { display: flex; gap: 12px; justify-content: center; margin: 24px 0; flex-wrap: wrap; }
+  .action-btn { padding: 12px 28px; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; border: 2px solid transparent; transition: all .2s; }
+  .action-btn.primary { background: var(--primary); color: white; }
+  .action-btn.primary:hover { background: var(--primary-dark); }
+  .action-btn.secondary { background: white; color: var(--primary); border-color: var(--primary); }
+  .action-btn.secondary:hover { background: #eff6ff; }
+  .wrong-section h3 { margin-bottom: 16px; color: var(--danger); }
+  .wrong-card { border-left: 4px solid var(--danger); }
+  .correct-answer { margin-top: 10px; padding: 8px 14px; border-radius: 8px; font-size: .9rem; font-weight: 600; }
+  .correct-answer.was-true { background: #dcfce7; color: var(--success); }
+  .correct-answer.was-false { background: #fee2e2; color: var(--danger); }
+  .your-answer { font-size: .85rem; color: var(--text-light); margin-top: 6px; }
+  .hidden { display: none !important; }
+  .timer { font-size: 1rem; font-weight: 600; color: var(--text-light); background: #f8fafc; padding: 6px 14px; border-radius: 8px; }
+  .timer.warning { color: var(--danger); background: #fee2e2; }
+  .reset-btn { background: none; border: none; color: var(--text-light); font-size: .8rem; cursor: pointer; text-decoration: underline; margin-top: 12px; }
+  .reset-btn:hover { color: var(--danger); }
+  .scroll-top { position: fixed; bottom: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: white; border: none; cursor: pointer; font-size: 1.2rem; box-shadow: 0 3px 10px rgba(0,0,0,.2); transition: opacity .2s; z-index: 100; }
+  .scroll-top.hidden { opacity: 0; pointer-events: none; }
+  @media (max-width: 600px) {
+    .container { padding: 12px; }
+    .test-grid { grid-template-columns: 1fr; }
+    .result-stats { flex-direction: column; gap: 8px; }
+    .progress-bar-wrap { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <h1>Driving Test Practice <span>| Learner's Permit</span></h1>
+    <button class="nav-btn" onclick="showHome()">Home</button>
+  </div>
+</header>
+<div class="container">
+  <div id="homeView">
+    <div class="test-grid" id="testGrid"></div>
+    <div class="progress-section card" id="progressSection">
+      <h2>Progress History</h2>
+      <div id="progressContent"></div>
+      <button class="reset-btn" onclick="resetProgress()">Reset all progress</button>
+    </div>
+  </div>
+  <div id="testView" class="hidden">
+    <div class="test-header">
+      <h2 id="testTitle"></h2>
+      <div class="test-progress">
+        <div class="timer" id="timer">00:00</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBarFill"></div></div>
+        <span class="progress-text" id="answeredCount">0/50</span>
+      </div>
+    </div>
+    <div id="questionsList"></div>
+    <div class="submit-area">
+      <button class="submit-btn" id="submitBtn" onclick="submitTest()">Submit Test</button>
+    </div>
+  </div>
+  <div id="resultsView" class="hidden">
+    <div class="result-banner" id="resultBanner">
+      <div class="result-score" id="resultScore"></div>
+      <div class="result-label" id="resultLabel"></div>
+      <div class="result-stats" id="resultStats"></div>
+    </div>
+    <div class="result-actions">
+      <button class="action-btn primary" onclick="retakeTest()">Retake This Test</button>
+      <button class="action-btn secondary" onclick="showHome()">Choose Another Test</button>
+    </div>
+    <div class="wrong-section" id="wrongSection">
+      <h3 id="wrongTitle"></h3>
+      <div id="wrongList"></div>
+    </div>
+  </div>
+</div>
+<button class="scroll-top hidden" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8679;</button>
+
+<script src="test_data.js"></script>
+<script>
+let currentTestId = null;
+let currentTest = null;
+let userAnswers = {};
+let timerInterval = null;
+let startTime = null;
+
+// --- localStorage helpers ---
+function getProgress() {
+  try { return JSON.parse(localStorage.getItem('drivingTestProgress') || '[]'); }
+  catch { return []; }
+}
+function saveProgress(entry) {
+  const p = getProgress();
+  p.push(entry);
+  localStorage.setItem('drivingTestProgress', JSON.stringify(p));
+}
+function resetProgress() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  localStorage.removeItem('drivingTestProgress');
+  showHome();
+}
+
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('hidden', window.scrollY < 300);
+});
+
+// --- HOME ---
+function showHome() {
+  hideAll();
+  document.getElementById('homeView').classList.remove('hidden');
+  stopTimer();
+
+  const progress = getProgress();
+  const grid = document.getElementById('testGrid');
+  grid.innerHTML = '';
+
+  for (let i = 1; i <= 5; i++) {
+    const t = TEST_DATA[i];
+    const attempts = progress.filter(p => p.testId === i);
+    const best = attempts.length ? Math.max(...attempts.map(a => a.score)) : null;
+
+    const card = document.createElement('div');
+    card.className = 'card test-card';
+    card.onclick = () => startTest(i);
+
+    let badgeHtml, scoreHtml;
+    if (best !== null) {
+      const passed = best >= 90;
+      badgeHtml = `<span class="badge ${passed ? 'badge-pass' : 'badge-fail'}">${passed ? 'PASSED' : 'NOT YET'}</span>`;
+      scoreHtml = `<div class="best-score ${passed ? 'pass' : 'fail'}">${best}/100</div>`;
+    } else {
+      badgeHtml = `<span class="badge badge-new">NEW</span>`;
+      scoreHtml = `<div class="best-score none">--/100</div>`;
+    }
+
+    let chartHtml = '';
+    if (attempts.length > 0) {
+      const recent = attempts.slice(-8);
+      chartHtml = '<div class="mini-chart">' + recent.map(a =>
+        `<div class="mini-bar ${a.passed ? 'pass' : 'fail'}" style="height:${Math.max(10, a.score * 0.4)}px" title="${a.score}/100"></div>`
+      ).join('') + '</div>';
+    }
+
+    card.innerHTML = `<h3>Test ${i}</h3>${badgeHtml}${scoreHtml}<p>${t.questions.length} questions</p><p class="attempts">${attempts.length} attempt${attempts.length !== 1 ? 's' : ''}</p>${chartHtml}`;
+    grid.appendChild(card);
+  }
+  renderProgress(progress);
+}
+
+function renderProgress(progress) {
+  const content = document.getElementById('progressContent');
+  if (!progress.length) {
+    content.innerHTML = '<p style="color:var(--text-light);font-size:.9rem;">No attempts yet. Select a test to begin!</p>';
+    return;
+  }
+  const byTest = {};
+  for (const p of progress) { if (!byTest[p.testId]) byTest[p.testId] = []; byTest[p.testId].push(p); }
+
+  let html = '<table class="progress-table"><thead><tr><th>Test</th><th>Date</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Result</th></tr></thead><tbody>';
+  const sorted = [...progress].reverse().slice(0, 20);
+  for (const p of sorted) {
+    const d = new Date(p.date);
+    html += `<tr><td><strong>Test ${p.testId}</strong></td><td>${d.toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><strong>${p.score}/100</strong></td><td style="color:var(--success)">${p.correct}</td><td style="color:var(--danger)">${p.wrong}</td><td><span class="score-pill ${p.passed?'pass':'fail'}">${p.passed?'PASS':'FAIL'}</span></td></tr>`;
+  }
+  html += '</tbody></table>';
+
+  html += '<div style="margin-top:20px;display:flex;gap:16px;flex-wrap:wrap;">';
+  for (let i = 1; i <= 5; i++) {
+    const arr = byTest[i];
+    if (!arr || arr.length < 2) continue;
+    const first = arr[0].score, last = arr[arr.length-1].score, diff = last - first;
+    const color = diff > 0 ? 'var(--success)' : diff < 0 ? 'var(--danger)' : 'var(--text-light)';
+    html += `<div style="font-size:.85rem;color:${color};font-weight:600;">Test ${i}: ${first} &rarr; ${last} ${diff > 0 ? '+' : ''}${diff}</div>`;
+  }
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+// --- TEST ---
+function startTest(testId) {
+  currentTestId = testId;
+  currentTest = TEST_DATA[testId];
+  userAnswers = {};
+  hideAll();
+  document.getElementById('testView').classList.remove('hidden');
+  document.getElementById('testTitle').textContent = `Test ${testId}`;
+  renderQuestions();
+  updateProgress();
+  startTimer();
+  window.scrollTo({ top: 0 });
+}
+
+function renderQuestions() {
+  const list = document.getElementById('questionsList');
+  list.innerHTML = '';
+  for (const q of currentTest.questions) {
+    const card = document.createElement('div');
+    card.className = 'card question-card';
+    card.id = `q-${q.id}`;
+    let imgHtml = '';
+    if (q.images && q.images.length > 0) {
+      imgHtml = q.images.map(src => `<img class="q-image" src="${src}" alt="Figure for Q${q.id}">`).join('');
+    }
+    card.innerHTML = `<div class="q-number">Question ${q.id}</div><div class="q-text">${escapeHtml(q.text)}</div>${imgHtml}<div class="answer-btns"><button class="answer-btn" data-q="${q.id}" data-val="true" onclick="selectAnswer(${q.id},true,this)">O True</button><button class="answer-btn" data-q="${q.id}" data-val="false" onclick="selectAnswer(${q.id},false,this)">X False</button></div>`;
+    list.appendChild(card);
+  }
+}
+
+function selectAnswer(qId, value, btn) {
+  userAnswers[qId] = value;
+  const card = document.getElementById(`q-${qId}`);
+  card.querySelectorAll('.answer-btn').forEach(b => b.classList.remove('selected-true', 'selected-false'));
+  btn.classList.add(value ? 'selected-true' : 'selected-false');
+  card.classList.add('answered');
+  if (!value) card.classList.add('answered-false'); else card.classList.remove('answered-false');
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = currentTest.questions.length;
+  const answered = Object.keys(userAnswers).length;
+  document.getElementById('answeredCount').textContent = `${answered}/${total}`;
+  document.getElementById('progressBarFill').style.width = `${(answered / total) * 100}%`;
+}
+
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const el = document.getElementById('timer');
+    el.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    if (s > 1800) el.classList.add('warning');
+  }, 1000);
+}
+function stopTimer() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; }
+
+function submitTest() {
+  const answered = Object.keys(userAnswers).length;
+  const total = currentTest.questions.length;
+  if (answered < total && !confirm(`You answered ${answered}/${total} questions. Unanswered = wrong. Submit?`)) return;
+
+  stopTimer();
+  let correct = 0, wrong = 0, unanswered = 0;
+  const details = [];
+
+  for (const q of currentTest.questions) {
+    const ua = userAnswers[String(q.id)];
+    const wasAnswered = ua !== undefined && ua !== null;
+    const isCorrect = wasAnswered && ua === q.answer;
+    if (!wasAnswered) { unanswered++; }
+    else if (isCorrect) { correct++; }
+    else { wrong++; }
+    details.push({ id: q.id, text: q.text, correct: q.answer, userAnswer: wasAnswered ? ua : null, isCorrect, images: q.images || [] });
+  }
+
+  const score = correct * 2;
+  const passed = score >= 90;
+
+  saveProgress({ testId: currentTestId, date: new Date().toISOString(), score, correct, wrong, unanswered, passed, wrongIds: details.filter(d => !d.isCorrect).map(d => d.id) });
+  showResults({ score, correct, wrong, unanswered, passed, details });
+}
+
+// --- RESULTS ---
+function showResults(result) {
+  hideAll();
+  document.getElementById('resultsView').classList.remove('hidden');
+  const banner = document.getElementById('resultBanner');
+  banner.className = `result-banner ${result.passed ? 'pass' : 'fail'}`;
+  document.getElementById('resultScore').textContent = `${result.score}/100`;
+  document.getElementById('resultLabel').textContent = result.passed ? 'PASSED!' : 'NOT PASSED';
+  document.getElementById('resultStats').innerHTML = `<div><strong style="color:var(--success)">${result.correct}</strong> correct</div><div><strong style="color:var(--danger)">${result.wrong}</strong> wrong</div>${result.unanswered ? `<div><strong>${result.unanswered}</strong> unanswered</div>` : ''}<div>Pass: 90/100 (45 correct)</div>`;
+
+  const wrongs = result.details.filter(d => !d.isCorrect);
+  document.getElementById('wrongTitle').textContent = wrongs.length ? `Questions You Got Wrong (${wrongs.length})` : '';
+  const wrongList = document.getElementById('wrongList');
+  wrongList.innerHTML = '';
+  for (const w of wrongs) {
+    const card = document.createElement('div');
+    card.className = 'card wrong-card';
+    const ct = w.correct ? 'O True' : 'X False';
+    const cc = w.correct ? 'was-true' : 'was-false';
+    const ya = w.userAnswer !== null ? (w.userAnswer ? 'O True' : 'X False') : 'Not answered';
+    let imgH = (w.images||[]).map(s => `<img class="q-image" src="${s}" alt="Figure">`).join('');
+    card.innerHTML = `<div class="q-number">Question ${w.id}</div><div class="q-text">${escapeHtml(w.text)}</div>${imgH}<div class="your-answer">Your answer: <strong>${ya}</strong></div><div class="correct-answer ${cc}">Correct answer: ${ct}</div>`;
+    wrongList.appendChild(card);
+  }
+  window.scrollTo({ top: 0 });
+}
+
+function retakeTest() { startTest(currentTestId); }
+function hideAll() { ['homeView','testView','resultsView'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+showHome();
+</script>
+</body>
+</html>
