@@ -198,7 +198,8 @@ function showHome() {
   const grid = document.getElementById('testGrid');
   grid.innerHTML = '';
 
-  for (let i = 1; i <= 5; i++) {
+  const testIds = Object.keys(TEST_DATA).map(Number).sort((a,b) => a-b);
+  for (const i of testIds) {
     const t = TEST_DATA[i];
     const attempts = progress.filter(p => p.testId === i);
     const best = attempts.length ? Math.max(...attempts.map(a => a.score)) : null;
@@ -249,7 +250,7 @@ function renderProgress(progress) {
   html += '</tbody></table>';
 
   html += '<div style="margin-top:20px;display:flex;gap:16px;flex-wrap:wrap;">';
-  for (let i = 1; i <= 5; i++) {
+  for (const i of Object.keys(TEST_DATA).map(Number).sort((a,b) => a-b)) {
     const arr = byTest[i];
     if (!arr || arr.length < 2) continue;
     const first = arr[0].score, last = arr[arr.length-1].score, diff = last - first;
