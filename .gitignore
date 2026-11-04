@@ -1,0 +1,17 @@
+node_modules/
+pdf_utf8.txt
+node-app/
+answers/
+test_1/
+test_2/
+test_3/
+test_4/
+test_5/
+ocr_all.ps1
+ocr_dump.txt
+ocr_parts/
+convert_data.py
+create_tests_67.js
+generate_explanation_map.py
+prepare_explanations.py
+serve_static.js

@@ -102,6 +102,11 @@
   .timer.warning { color: var(--danger); background: #fee2e2; }
   .reset-btn { background: none; border: none; color: var(--text-light); font-size: .8rem; cursor: pointer; text-decoration: underline; margin-top: 12px; }
   .reset-btn:hover { color: var(--danger); }
+  .review-btn { margin-top: 10px; background: #eff6ff; color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .8rem; font-weight: 600; }
+  .review-btn:hover { background: #dbeafe; }
+  .action-btn.primary:disabled { background: #94a3b8; cursor: not-allowed; }
+  .explanation-label { font-size: .8rem; font-weight: 700; color: #ea580c; margin-top: 12px; }
+  .explanation-img { max-width: 100%; max-height: none; width: 100%; display: block; margin-top: 6px; }
   .scroll-top { position: fixed; bottom: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: white; border: none; cursor: pointer; font-size: 1.2rem; box-shadow: 0 3px 10px rgba(0,0,0,.2); transition: opacity .2s; z-index: 100; }
   .scroll-top.hidden { opacity: 0; pointer-events: none; }
   @media (max-width: 600px) {
@@ -125,6 +130,8 @@
     <div class="progress-section card" id="progressSection">
       <h2>Progress History</h2>
       <div id="progressContent"></div>
+      <button class="action-btn primary" id="retakeAllBtn" onclick="retakeAll()" style="width:100%;">Retake All Tests</button>
+      <p id="retakeAllHint" class="attempts" style="margin-top:8px; text-align:center;"></p>
       <button class="reset-btn" onclick="resetProgress()">Reset all progress</button>
     </div>
   </div>
@@ -183,6 +190,19 @@ function resetProgress() {
   localStorage.removeItem('drivingTestProgress');
   showHome();
 }
+function retakeAll() {
+  if (!confirm('Retake all tests? This clears your saved scores and starts a fresh round. This cannot be undone.')) return;
+  localStorage.removeItem('drivingTestProgress');
+  showHome();
+}
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 window.addEventListener('scroll', () => {
   document.getElementById('scrollTop').classList.toggle('hidden', window.scrollY < 300);
@@ -226,10 +246,15 @@ function showHome() {
       ).join('') + '</div>';
     }
 
-    card.innerHTML = `<h3>Test ${i}</h3>${badgeHtml}${scoreHtml}<p>${t.questions.length} questions</p><p class="attempts">${attempts.length} attempt${attempts.length !== 1 ? 's' : ''}</p>${chartHtml}`;
+    let reviewHtml = '';
+    if (attempts.length > 0) {
+      reviewHtml = `<button class="review-btn" onclick="event.stopPropagation(); reviewTest(${i});">Review</button>`;
+    }
+    card.innerHTML = `<h3>Test ${i}</h3>${badgeHtml}${scoreHtml}<p>${t.questions.length} questions</p><p class="attempts">${attempts.length} attempt${attempts.length !== 1 ? 's' : ''}</p>${chartHtml}${reviewHtml}`;
     grid.appendChild(card);
   }
   renderProgress(progress);
+  updateRetakeAll();
 }
 
 function renderProgress(progress) {
@@ -264,7 +289,7 @@ function renderProgress(progress) {
 // --- TEST ---
 function startTest(testId) {
   currentTestId = testId;
-  currentTest = TEST_DATA[testId];
+  currentTest = { ...TEST_DATA[testId], questions: shuffleArray(TEST_DATA[testId].questions) };
   userAnswers = {};
   hideAll();
   document.getElementById('testView').classList.remove('hidden');
@@ -335,13 +360,13 @@ function submitTest() {
     if (!wasAnswered) { unanswered++; }
     else if (isCorrect) { correct++; }
     else { wrong++; }
-    details.push({ id: q.id, text: q.text, correct: q.answer, userAnswer: wasAnswered ? ua : null, isCorrect, images: q.images || [] });
+    details.push({ id: q.id, text: q.text, correct: q.answer, userAnswer: wasAnswered ? ua : null, isCorrect, images: q.images || [], explanationImage: q.explanationImage || null });
   }
 
   const score = correct * 2;
   const passed = score >= 90;
 
-  saveProgress({ testId: currentTestId, date: new Date().toISOString(), score, correct, wrong, unanswered, passed, wrongIds: details.filter(d => !d.isCorrect).map(d => d.id) });
+  saveProgress({ testId: currentTestId, date: new Date().toISOString(), score, correct, wrong, unanswered, passed, wrongIds: details.filter(d => !d.isCorrect).map(d => d.id), answers: { ...userAnswers } });
   showResults({ score, correct, wrong, unanswered, passed, details });
 }
 
@@ -366,13 +391,44 @@ function showResults(result) {
     const cc = w.correct ? 'was-true' : 'was-false';
     const ya = w.userAnswer !== null ? (w.userAnswer ? 'O True' : 'X False') : 'Not answered';
     let imgH = (w.images||[]).map(s => `<img class="q-image" src="${s}" alt="Figure">`).join('');
-    card.innerHTML = `<div class="q-number">Question ${w.id}</div><div class="q-text">${escapeHtml(w.text)}</div>${imgH}<div class="your-answer">Your answer: <strong>${ya}</strong></div><div class="correct-answer ${cc}">Correct answer: ${ct}</div>`;
+    let expH = '';
+    if (w.explanationImage) {
+      expH = `<div class="explanation-label">Explanation (book page)</div><img class="q-image explanation-img" src="${w.explanationImage}" alt="Explanation">`;
+    }
+    card.innerHTML = `<div class="q-number">Question ${w.id}</div><div class="q-text">${escapeHtml(w.text)}</div>${imgH}${expH}<div class="your-answer">Your answer: <strong>${ya}</strong></div><div class="correct-answer ${cc}">Correct answer: ${ct}</div>`;
     wrongList.appendChild(card);
   }
   window.scrollTo({ top: 0 });
 }
 
 function retakeTest() { startTest(currentTestId); }
+
+function reviewTest(testId) {
+  const progress = getProgress();
+  const attempts = progress.filter(p => p.testId === testId);
+  if (!attempts.length) return;
+  const attempt = attempts[attempts.length - 1];
+  const t = TEST_DATA[testId];
+  const details = t.questions.map(q => {
+    const ua = attempt.answers ? attempt.answers[String(q.id)] : undefined;
+    const wasAnswered = ua !== undefined && ua !== null;
+    return { id: q.id, text: q.text, correct: q.answer, userAnswer: wasAnswered ? ua : null, isCorrect: wasAnswered && ua === q.answer, images: q.images || [], explanationImage: q.explanationImage || null };
+  });
+  currentTestId = testId;
+  showResults({ score: attempt.score, correct: attempt.correct, wrong: attempt.wrong, unanswered: attempt.unanswered, passed: attempt.passed, details });
+}
+
+function updateRetakeAll() {
+  const progress = getProgress();
+  const completed = new Set(progress.map(p => p.testId));
+  const testIds = Object.keys(TEST_DATA).map(Number);
+  const allDone = testIds.every(id => completed.has(id));
+  const btn = document.getElementById('retakeAllBtn');
+  const hint = document.getElementById('retakeAllHint');
+  if (btn) btn.disabled = !allDone;
+  if (hint) hint.textContent = allDone ? '' : `Complete all ${testIds.length} tests to unlock "Retake all tests".`;
+}
+
 function hideAll() { ['homeView','testView','resultsView'].forEach(id => document.getElementById(id).classList.add('hidden')); }
 function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 
